@@ -4,6 +4,11 @@ const GUEST_DELETE_CUTOFF = Date.parse('2027-06-06T22:00:00.000Z') // 7 juni 202
 // Skiljer stängd borttagning från andra failed-precondition-fel i klienten.
 const GUEST_DELETE_CLOSED = 'guest-delete-closed'
 
+// Samma regel som thumbnailPathFor i src/lib/photoUpload.js.
+function thumbnailPathFor(storagePath) {
+  return storagePath.replace(/^photos\//, 'photos/thumbs/').replace(/\.[^./]+$/, '.jpg')
+}
+
 async function deletePhotoRecord({ db, bucket, uid, photoId, now = Date.now() }) {
   if (typeof photoId !== 'string' || !photoId || photoId.includes('/')) {
     throw new HttpsError('invalid-argument', 'Ogiltig bild.')
@@ -42,6 +47,8 @@ async function deletePhotoRecord({ db, bucket, uid, photoId, now = Date.now() })
       throw new HttpsError('failed-precondition', 'Bildens lagringsplats är ogiltig.')
     }
     await bucket.file(photo.storagePath).delete({ ignoreNotFound: true })
+    // Miniatyren (photos/thumbs/<namn>.jpg) saknas för äldre bilder, därav ignoreNotFound.
+    await bucket.file(thumbnailPathFor(photo.storagePath)).delete({ ignoreNotFound: true })
   }
 
   try {

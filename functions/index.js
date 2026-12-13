@@ -1,15 +1,31 @@
 const { onDocumentCreated } = require('firebase-functions/v2/firestore')
 const { onCall, HttpsError } = require('firebase-functions/v2/https')
+const { defineSecret } = require('firebase-functions/params')
 const { initializeApp } = require('firebase-admin/app')
+const { getAuth } = require('firebase-admin/auth')
 const { getFirestore } = require('firebase-admin/firestore')
 const { getMessaging } = require('firebase-admin/messaging')
 const { getStorage } = require('firebase-admin/storage')
 const { buildGuestCsv } = require('./guest-export')
 const { normalizeFaqs } = require('./faq-service')
 const { deletePhotoRecord } = require('./photo-service')
+const { registerGuestAccount } = require('./registration-service')
 const defaultFaqs = require('./faq-defaults.json')
 
 initializeApp()
+
+// Sätts med: firebase functions:secrets:set INVITE_CODE
+// Emulatorerna läser i stället functions/.secret.local.
+const inviteCode = defineSecret('INVITE_CODE')
+
+exports.registerGuest = onCall({ region: 'europe-west1', secrets: [inviteCode] }, request =>
+  registerGuestAccount({
+    auth: getAuth(),
+    db: getFirestore(),
+    expectedCode: inviteCode.value(),
+    data: request.data,
+  })
+)
 
 exports.voteForWish = onCall({ region: 'europe-west1' }, async request => {
   if (!request.auth) {

@@ -5,7 +5,7 @@ import defaultFaqs from '../../functions/faq-defaults.json'
 import FaqAnswer from '../components/FaqAnswer'
 import { Link } from 'react-router-dom'
 import sprig from '../assets/botanical/small_sage_sprig.webp'
-import faqIllustration from '../assets/faq-illustration.jpg'
+import faqIllustration from '../assets/faq-illustration.webp'
 
 export default function FAQ() {
   const [faqs, setFaqs] = useState(defaultFaqs)

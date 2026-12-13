@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import seal from '../assets/seal.png'
+import seal from '../assets/seal.webp'
 import './IntroOverlay.css'
 
 // Kuvertet ritas i två lager runt själva sidan: bakgrund, kuvertets baksida och

@@ -9,7 +9,7 @@ import { useAuth } from '../context/useAuth'
 import SpotifySearchLink from '../components/SpotifySearchLink'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { applyVoteResult, replaceWish, sortByVotes, voteErrorMessage } from '../lib/votes'
-import musikIllustration from '../assets/musik-illustration.jpg'
+import musikIllustration from '../assets/musik-illustration.webp'
 
 export default function MusicWishes() {
   const { currentUser, userProfile } = useAuth()

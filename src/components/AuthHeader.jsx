@@ -1,5 +1,5 @@
-import heroTopLeft from '../assets/botanical/hero_top_left.png'
-import heroBottomRight from '../assets/botanical/hero_bottom_right.png'
+import heroTopLeft from '../assets/botanical/hero_top_left.webp'
+import heroBottomRight from '../assets/botanical/hero_bottom_right.webp'
 
 export default function AuthHeader() {
   return (

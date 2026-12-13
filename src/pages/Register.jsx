@@ -3,10 +3,18 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
 import AuthHeader from '../components/AuthHeader'
 
+// Fel från registerGuest har redan en svensk text från servern.
+const SERVER_MESSAGE_CODES = new Set([
+  'functions/permission-denied',
+  'functions/already-exists',
+  'functions/invalid-argument',
+  'functions/failed-precondition',
+])
+
 const ERROR_MESSAGES = {
-  'auth/email-already-in-use': 'Den e-postadressen är redan registrerad.',
-  'auth/invalid-email': 'Ogiltig e-postadress.',
-  'auth/weak-password': 'Lösenordet är för svagt. Välj minst 6 tecken.',
+  'functions/unavailable': 'Ingen anslutning. Kontrollera nätverket och försök igen.',
+  'auth/network-request-failed': 'Ingen anslutning. Kontrollera nätverket och försök igen.',
+  'auth/too-many-requests': 'För många försök. Vänta en stund och försök igen.',
 }
 
 export default function Register() {
@@ -23,13 +31,6 @@ export default function Register() {
 
   async function handleSubmit(e) {
     e.preventDefault()
-    const expectedCode = import.meta.env.VITE_INVITE_CODE
-    if (!expectedCode?.trim()) {
-      return setError('Registreringen är inte konfigurerad. Kontakta brudparet.')
-    }
-    if (inviteCode.trim().toLowerCase() !== expectedCode.trim().toLowerCase()) {
-      return setError('Fel inbjudningskod. Kontrollera att du skrivit rätt.')
-    }
     if (!displayName.trim()) {
       return setError('Fyll i ditt namn.')
     }
@@ -39,10 +40,11 @@ export default function Register() {
     setError('')
     setSubmitting(true)
     try {
-      await register(email, password, displayName.trim())
+      await register({ email, password, displayName: displayName.trim(), inviteCode })
       navigate(location.state?.openOsa ? '/?osa=1' : '/')
     } catch (err) {
-      setError(ERROR_MESSAGES[err.code] ?? 'Något gick fel. Försök igen.')
+      if (SERVER_MESSAGE_CODES.has(err.code)) setError(err.message)
+      else setError(ERROR_MESSAGES[err.code] ?? 'Något gick fel. Försök igen.')
     } finally {
       setSubmitting(false)
     }

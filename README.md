@@ -5,7 +5,7 @@
 - `npm run lint` kontrollerar klienten, Node/CommonJS-koden, testerna och service workern. Genererade filer ignoreras.
 - `npm test` kör backend- och service worker-tester utan produktionsanslutning. Pushproven omfattar deduplicering, fler än 500 mottagare och summering av leveransfel; offlineproven omfattar cacheutrymmesfel och isolerad cacherensning.
 - `npm run build` skapar produktionsbygget. Huvudbundlen är fortfarande över 500 kB och ger en storleksvarning; koddelning och bildoptimering återstår.
-- `npm run test:rules` kräver Java och Firebase-emulatorerna, se publiceringsavsnittet. Senaste försöket blockerades av saknad Java.
+- `npm run test:rules:docker` kör regeltesterna mot Firebase-emulatorerna i Docker (Java behövs inte lokalt). `npm run test:rules` gör samma sak utan Docker men kräver Java 21 och Firebase CLI i PATH.
 - Lokala UI-kontroller med simulerad Firebase ersätter inte acceptanstest med riktiga gästkonton efter publicering.
 
 ### Kontroll av ändringarna från repogenomgången
@@ -18,7 +18,7 @@
 
 ## Design
 
-Startsidan använder designkitets två separata blomsterillustrationer från [src/assets/botanical](./src/assets/botanical). Av kitets övriga dekorationer används bara en liten salviakvist ovanför FAQ-rubriken. Därtill har fem sidor en tecknad illustration av Britta och Johanna (egna bilder utanför kitet, 1 nov 2026): på startsidan mellan nedräkningen och O.S.A. (`home-illustration.jpg`) och som banderoll direkt under sidrubriken på FAQ, Musik, Bildgalleri och Kontakt (`faq-`, `musik-`, `galleri-` och `kontakt-illustration.jpg`, klassen `page-illustration`). Bilderna har vit bakgrund i bildfilen och ritas med `mix-blend-mode: multiply`, så det vita försvinner mot sidans beige (rent vitt i teckningen, som skjortklänningen, får därmed sidans färg). De är nedskalade till 720 px (startsidan) respektive 1400 px bredd som JPEG för laddningstidens skull; originalen på 1254 respektive ~2000 px är inte incheckade.
+Startsidan använder designkitets två separata blomsterillustrationer från [src/assets/botanical](./src/assets/botanical). Av kitets övriga dekorationer används bara en liten salviakvist ovanför FAQ-rubriken. Därtill har fem sidor en tecknad illustration av Britta och Johanna (egna bilder utanför kitet, 1 nov 2026): på startsidan mellan nedräkningen och O.S.A. (`home-illustration.webp`) och som banderoll direkt under sidrubriken på FAQ, Musik, Bildgalleri och Kontakt (`faq-`, `musik-`, `galleri-` och `kontakt-illustration.webp`, klassen `page-illustration`). Bilderna har vit bakgrund i bildfilen och ritas med `mix-blend-mode: multiply`, så det vita försvinner mot sidans beige (rent vitt i teckningen, som skjortklänningen, får därmed sidans färg). De är nedskalade till 720 px (startsidan) respektive 1400 px bredd. Alla appens bilder (illustrationer, blommor, sigill och klädguiden) är WebP sedan 13 dec 2026, totalt cirka 0,5 MB i stället för 2,7 MB; de tidigare PNG/JPG-filerna finns i git-historiken. Nya bilder bör också sparas som WebP. Originalen på 1254 respektive ~2000 px är inte incheckade.
 
 - Imperial Script används endast för namnen på startsidan och inloggningssidan (bytt från designkitets Pinyon Script 1 nov 2026, Johannas val: samma kopparstickskaraktär men ett klassiskt &-tecken i stället för Pinyons svängda).
 - Jost används för övrig text i hela appen, enligt valt alternativ A. Det ersätter tills vidare Glacial Indifference; nya fontfiler/licens behövs om det senare ska bytas.
@@ -36,7 +36,7 @@ Första gången appen öppnas varje dag (gästens lokala kalenderdag) spelas en 
 - Tryck var som helst, eller Enter/mellanslag/Escape, hoppar över: sidan glider då direkt till full storlek. Hela förloppet tar drygt 5 sekunder.
 - Vid systeminställningen reducerad rörelse spelas ingen intro.
 - Kortet är den riktiga sidan. `AppShell` sätter klasserna `app--intro` och `app--intro-leaving` på appen; `.app-page` klipper sidan vid kuvertets nederkant tills kortet stigit upp och `.main-content` skalas och klipps till kortformat (bredden gånger 1,42) tills det växt klart. Sidan kan inte rullas medan intron spelas, och notisbannern visas först efteråt.
-- Kuvertet är ritat i CSS mot inbjudans pappersfärg `#F8F3EE`. Sigillet är Johannas egen bild, [src/assets/seal.png](./src/assets/seal.png) (grönt lacksigill med monogrammet BJ, genomskinlig bakgrund, 256 px); byt bara filen för ett nytt sigill. Inget ljud.
+- Kuvertet är ritat i CSS mot inbjudans pappersfärg `#F8F3EE`. Sigillet är Johannas egen bild, [src/assets/seal.webp](./src/assets/seal.webp) (grönt lacksigill med monogrammet BJ, genomskinlig bakgrund, 256 px); byt bara filen för ett nytt sigill. Inget ljud.
 
 ### Kontroll av intron
 
@@ -84,13 +84,36 @@ Klädinspiration finns på `/dress-code` för inloggade gäster. Den bifogade kl
 - Exportknappen finns i adminpanelens flikar Gäster och OSA. CSV-filen använder UTF-8 med BOM, semikolon och CRLF för svensk Excel. Fält med citattecken/radbrytningar escapes och celler som kan tolkas som formler neutraliseras.
 - Exporten innehåller namn, kontaktens e-post, närvaro, allergier/matpreferenser och registrerarens namn. Ett OSA-svar med flera personer ger flera rader. Registrerade som tackat nej eller inte svarat finns också med. Separata e-postadresser för medföljande finns inte i nuvarande datamodell.
 
+## Lokal testmiljö (emulatorer)
+
+Hela appen kan köras mot lokala Firebase-emulatorer med påhittad data. Inget går mot produktion: projektet heter `demo-june5th` och konfigurationen finns i [.env.emulator](./.env.emulator). Emulatorerna körs i Docker, så Java behövs inte lokalt. Funktionernas paket måste vara installerade (`npm --prefix functions install`).
+
+1. Starta emulatorerna i en terminal och låt den vara öppen: `npm run emulators`. Första gången byggs Docker-avbilden (några minuter).
+2. Fyll på med testdata i en ny terminal: `npm run emulators:seed`. Skriptet tömmer emulatorerna och skapar 102 konton, OSA-svar, 40 låtönskningar, 40 bilder och notishistorik. Samma data skapas varje gång.
+3. Starta appen: `npm run dev:emulator` → öppna adressen som Vite skriver ut (oftast http://localhost:5173; är porten upptagen väljs nästa lediga).
+
+| Konto | Lösenord | Roll |
+|---|---|---|
+| admin@example.com | test1234 | Admin |
+| gast@example.com | test1234 | Gäst utan OSA-svar och med tre egna bilder |
+| Alla påhittade gäster (e-post syns i admin) | test1234 | Gäst |
+
+- Inbjudningskoden vid registrering är `testkod` (läses av funktionsemulatorn från `functions/.secret.local`, som skapas automatiskt och inte checkas in).
+- Emulator UI på http://localhost:4000 visar data, konton och loggar. Länkar för lösenordsåterställning skickas inte som mejl utan syns i Auth-fliken och i emulatorns logg.
+- Push och statistik finns inte i emulatorerna och är avstängda i det läget.
+- Ändringar i `functions/` läses inte in automatiskt, eftersom Docker inte märker filändringar i Windows-mappen. Stoppa emulatorerna (Ctrl+C) och kör `npm run emulators` igen. Ändringar i webbappen laddas om direkt.
+- Datan sparas i Docker-volymen `june5th-emulators_emulator-data` när emulatorerna stoppas med Ctrl+C och läses in vid nästa start. Kör seed igen för att börja om.
+- Telefon i samma wifi: `dev:emulator` lyssnar på nätverket; öppna `http://<datorns IP>:5173`. Inloggning, OSA och musik fungerar; testbilderna laddas bara på datorn, eftersom deras adresser pekar på localhost.
+
 ## Inloggning, OSA, offline och notiser
 
 - Utloggning finns på startsidan, inte Kontakt. Knappen spärras medan anropet pågår och fel visas om utloggningen misslyckas.
 
-- Registrering skapar Auth-kontot och därefter profilen i `users`. Misslyckas profilen tas Auth-kontot bort igen, så att gästen kan försöka på nytt med samma e-post. Konton som blev utan profil före denna ändring rättas inte automatiskt.
+- Registrering går via serverfunktionen `registerGuest`, som kontrollerar inbjudningskoden (Firebase-hemligheten `INVITE_CODE`, aldrig i appens kod), skapar kontot och profilen i `users` och därefter loggas gästen in. Misslyckas profilen tas kontot bort igen. Reglerna tillåter inte att klienten skapar profiler, och gästinnehåll (musik, bilder, OSA) kräver en profil, så ett konto som skapats förbi funktionen kommer inte åt något.
+- Glömt lösenord: länk från inloggningen till `/forgot-password`. Firebase skickar ett mejl på svenska (`auth.languageCode = 'sv'`) med en länk för att välja nytt lösenord och därefter tillbaka till inloggningen. Bekräftelsen avslöjar inte om adressen har ett konto. Avsändarnamn och mejltext ändras i Firebase Console → Authentication → Templates. Returadressens domän måste finnas under Authorized domains (se Egen domän, steg 6); annars skickas mejlet utan returlänk.
+- iPhone: i en Safari-flik finns inget notis-API. Där visas i stället ett tips om att lägga till appen på hemskärmen; det kan stängas och visas sedan inte igen på den enheten.
 - Appen lyssnar på den inloggades profil i stället för att läsa den en gång. Namnet syns direkt efter registrering och appen fastnar inte på laddningsskärmen om den startas offline.
-- OSA: första namnraden förifylls med gästens namn. Både ”Ja” och ”Tyvärr nej” kan innehålla flera personer och kräver namn på varje rad; extra rader tas bort med ✕. Svaret gäller hela sällskapet. Matpreferenser är frivilliga vid ja och döljs/rensas när nej väljs; namnen behålls vid byte av svar. Admin räknar avböjande personer separat och CSV visar en rad per person utan matpreferenser vid nej. Äldre svar utan namnrader räknas som kontaktpersonen. Publicera uppdaterad `exportGuests` före webbappen för korrekt export av nej-sällskap.
+- OSA: första namnraden förifylls med gästens namn. Både ”Ja” och ”Tyvärr nej” kan innehålla flera personer och kräver namn på varje rad; extra rader tas bort med ✕. Svaret gäller hela sällskapet. Matpreferenser är frivilliga vid ja och döljs/rensas när nej väljs; namnen behålls vid byte av svar. Vid ja svarar varje person ja eller nej på uppvärmningen fredag 4 juni (kvällen före bröllopet) (`preParty`, obligatoriskt). Admin visar antal för uppvärmningen och svaret per person; CSV har kolumnen ”Uppvärmning 4 juni”. Ja-svar från före frågan visas som ”Ej svarat” tills gästen uppdaterar sitt svar. Admin räknar avböjande personer separat och CSV visar en rad per person utan matpreferenser vid nej. Äldre svar utan namnrader räknas som kontaktpersonen. Publicera uppdaterad `exportGuests` före webbappen för korrekt export av nej-sällskap.
 - Nedräkningen räknar mot 5 juni 2027 kl. 14.00 svensk tid, visar ”Det är idag!” resten av dagen och därefter ett tack.
 - Det finns en enda service worker, [public/sw.js](./public/sw.js), som även laddar push-koden från `firebase-messaging-sw.js` (genereras av [vite.config.js](./vite.config.js)). Sidor hämtas från nätet först och cachen används bara offline; filer under `/assets/` har innehållshash och hämtas från cachen först. Registrera inte `firebase-messaging-sw.js` separat – två registreringar på scope `/` ersätter varandra.
 - [firebase.json](./firebase.json) sätter `Cache-Control: no-cache` på allt utom `/assets/**`, som får `immutable` i ett år. Annars kan webbläsaren visa en upp till en timme gammal kopia av en enskild adress (t.ex. `/login`) efter en publicering. Regeln för `/assets/**` måste stå efter `**`.
@@ -138,25 +161,33 @@ firebase projects:list
 Regelfilerna är nu kopplade i `firebase.json`. Jämför dem med de aktuella Console-reglerna före publicering så att senare ändringar i Console inte skrivs över av misstag. Serverns rollkontroll förutsätter att klienter inte kan ge sig själva adminrollen. Befintliga adminroller måste kontrolleras manuellt: de tidigare profilreglerna tillät gäster att ändra sin egen roll. Nya regler återställer inte redan ändrade roller.
 
 De lokala reglerna tillåter:
-- Registrering med egen profil och `role: 'guest'`; profilredigering får inte ändra eller ta bort rollen. Rolländringar görs av betrodd projektadministratör i Firebase Console, inte från appen.
+- Inga profiler skapas från klienten; `registerGuest` skapar dem med `role: 'guest'`. Musik, bilder (även filerna i Storage) och OSA kräver en profil. Profilredigering får inte ändra eller ta bort rollen. Rolländringar görs av betrodd projektadministratör i Firebase Console, inte från appen.
 - Egen profilläsning och adminläsning av gästlistan; gäster kan inte läsa andra gästers e-post/profiler.
 - Nya musikönskningar med eget användar-ID och utan röster; gästen får ta bort sina egna önskningar, admin får ändra status och ta bort alla. Röstning sker via `voteForWish`.
 - Bildfiler och bildposter skapade med eget användar-ID och appens namnformat `photos/<uid>_<tidsstämpel>.<ändelse>`. Befintliga filer kan fortfarande läsas. Nya filer måste ha `image/*` som innehållstyp och vara mindre än 10 MiB. Direkt överskrivning och radering är blockerad.
 - OSA-läsning/skrivning för ägaren, OSA-läsning för admin och notisköskapande för admin. FAQ sparas endast via serverfunktionerna.
 
-Frivilliga regeltester finns i [tests/firebase-rules.test.mjs](./tests/firebase-rules.test.mjs). De använder enbart emulatorprojektet `demo-june5th`, aldrig produktion. Firebase CLI och Java 21 eller senare behöver finnas i PATH:
+Regeltester finns i [tests/firebase-rules.test.mjs](./tests/firebase-rules.test.mjs). De använder enbart emulatorprojektet `demo-june5th`, aldrig produktion, och körs i Docker:
 
 ```powershell
-npm run test:rules
+npm run test:rules:docker
 ```
+
+Storage-reglerna läser Firestore (`firestore.exists`) för att kontrollera gästprofilen. Vid första publiceringen av dessa regler frågar Firebase CLI om Storage får läsbehörighet till Firestore; svara ja.
 
 Emulatorproven har inte körts: startförsöket stoppades av saknad Java, och Java-installation avböjdes. Backendens enhetstester ersätter inte regeltester. Använd åtminstone Rules Playground för tillåtna och nekade anrop och genomför de manuella kontrollerna nedan. Ändra inte till generell läs-/skrivåtkomst för att lösa ett fel.
 
-4. Publicera funktionerna. Vänta på lyckad publicering innan nästa steg:
+4. Första gången: lägg in inbjudningskoden som Firebase-hemlighet (CLI:n frågar efter värdet). Ta därefter bort `VITE_INVITE_CODE` ur `.env`; appen använder den inte längre.
+
+```powershell
+firebase functions:secrets:set INVITE_CODE --project june5th
+```
+
+   Publicera funktionerna. Vänta på lyckad publicering innan nästa steg. Publicera reglerna först efter funktionerna, eftersom nya gäster annars inte kan registrera sig:
 
 ```powershell
 $env:FUNCTIONS_DISCOVERY_TIMEOUT = "60"
-firebase deploy --project june5th --only "functions:voteForWish,functions:exportGuests,functions:getFaqs,functions:saveFaqs,functions:deletePhoto,functions:sendPushNotification"
+firebase deploy --project june5th --only "functions:registerGuest,functions:voteForWish,functions:exportGuests,functions:getFaqs,functions:saveFaqs,functions:deletePhoto,functions:sendPushNotification"
 ```
 
 5. Publicera webbappen först när föregående kommando lyckats:

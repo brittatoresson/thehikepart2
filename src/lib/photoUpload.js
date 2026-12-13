@@ -6,6 +6,9 @@ export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024 // Samma gräns som storage.rul
 export const MAX_EDGE = 2560
 export const JPEG_QUALITY = 0.85
 export const UPLOAD_CONCURRENCY = 3
+// Miniatyren visas i galleriets rutnät; hela bilden bara i helskärmsvisningen.
+export const THUMB_EDGE = 640
+export const THUMB_QUALITY = 0.8
 
 // Ny storlek med längsta sidan högst maxEdge; mindre bilder förstoras aldrig.
 export function scaledSize(width, height, maxEdge = MAX_EDGE) {
@@ -19,6 +22,12 @@ export function scaledSize(width, height, maxEdge = MAX_EDGE) {
 // Index läggs till tidsstämpeln så att parallella uppladdningar inte krockar.
 export function photoStoragePath(uid, timestamp, index, ext) {
   return `photos/${uid}_${timestamp}${String(index).padStart(3, '0')}.${ext}`
+}
+
+// Miniatyrens plats härleds från bildens: photos/<uid>_<n>.<ext> → photos/thumbs/<uid>_<n>.jpg.
+// Samma regel används i serverfunktionen som tar bort bilder.
+export function thumbnailPathFor(storagePath) {
+  return storagePath.replace(/^photos\//, 'photos/thumbs/').replace(/\.[^./]+$/, '.jpg')
 }
 
 export function fileExtension(name) {
@@ -45,27 +54,40 @@ export async function runWithConcurrency(items, limit, worker) {
   return results
 }
 
-// Skalar ner och komprimerar en bild till JPEG. Faller tillbaka på originalfilen
-// om webbläsaren inte kan avkoda formatet (t.ex. HEIC) eller om resultatet inte
-// blir mindre. GIF lämnas orörda så att animationer behålls.
-export async function compressImage(file) {
-  if (file.type === 'image/gif' || typeof createImageBitmap !== 'function') return file
+// Skalar om en bild till JPEG med längsta sidan högst maxEdge. Ger null om
+// webbläsaren inte kan avkoda formatet (t.ex. HEIC) eller om det är en GIF.
+async function resizeToJpeg(file, maxEdge, quality) {
+  if (file.type === 'image/gif' || typeof createImageBitmap !== 'function') return null
   let bitmap
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   } catch {
-    return file
+    return null
   }
   try {
-    const { width, height } = scaledSize(bitmap.width, bitmap.height)
+    const { width, height } = scaledSize(bitmap.width, bitmap.height, maxEdge)
     const canvas = document.createElement('canvas')
     canvas.width = width
     canvas.height = height
     canvas.getContext('2d').drawImage(bitmap, 0, 0, width, height)
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY))
-    if (!blob || blob.size >= file.size) return file
-    return new File([blob], file.name.replace(/\.[^.]*$/, '') + '.jpg', { type: 'image/jpeg' })
+    return await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality))
   } finally {
     bitmap.close()
   }
+}
+
+// Skalar ner och komprimerar en bild till JPEG. Faller tillbaka på originalfilen
+// om webbläsaren inte kan avkoda formatet (t.ex. HEIC) eller om resultatet inte
+// blir mindre. GIF lämnas orörda så att animationer behålls.
+export async function compressImage(file) {
+  const blob = await resizeToJpeg(file, MAX_EDGE, JPEG_QUALITY)
+  if (!blob || blob.size >= file.size) return file
+  return new File([blob], file.name.replace(/\.[^.]*$/, '') + '.jpg', { type: 'image/jpeg' })
+}
+
+// Liten JPEG för galleriets rutnät, eller null om bilden inte går att avkoda.
+// Galleriet visar då hela bilden i stället.
+export async function createThumbnail(file) {
+  const blob = await resizeToJpeg(file, THUMB_EDGE, THUMB_QUALITY)
+  return blob ? new File([blob], 'thumb.jpg', { type: 'image/jpeg' }) : null
 }

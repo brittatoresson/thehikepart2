@@ -1,4 +1,46 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+
+const SaveIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 3v12" />
+    <polyline points="7 10 12 15 17 10" />
+    <path d="M5 21h14" />
+  </svg>
+)
+
+// Mobil: dela-menyn (där finns "Spara bild"). Dator: vanlig nedladdning.
+// Kan bilden inte hämtas som fil öppnas den i en ny flik, där den kan sparas manuellt.
+async function savePhoto(photo) {
+  let blob
+  try {
+    const response = await fetch(photo.url)
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    blob = await response.blob()
+  } catch (error) {
+    console.warn('Bilden kunde inte hämtas som fil', error)
+    window.open(photo.url, '_blank', 'noopener')
+    return
+  }
+  const ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/gif' ? 'gif' : 'jpg'
+  const file = new File([blob], `brollopsbild-${photo.id}.${ext}`, { type: blob.type || 'image/jpeg' })
+  const touch = window.matchMedia?.('(pointer: coarse)').matches
+  if (touch && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] })
+      return
+    } catch (error) {
+      if (error.name === 'AbortError') return // Gästen stängde dela-menyn.
+    }
+  }
+  const url = URL.createObjectURL(file)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = file.name
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
 
 const CloseIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -15,7 +57,18 @@ export default function PhotoViewer({ photos, index, onIndexChange, onClose }) {
   const closeRef = useRef()
   const settleTimer = useRef()
   const closed = useRef(false)
+  const [saving, setSaving] = useState(false)
   const photo = photos[index]
+
+  async function handleSave() {
+    if (saving) return
+    setSaving(true)
+    try {
+      await savePhoto(photo)
+    } finally {
+      setSaving(false)
+    }
+  }
 
   // Dubbeltryck på krysset får inte gå tillbaka två steg och lämna galleriet.
   const close = useCallback(() => {
@@ -100,6 +153,9 @@ export default function PhotoViewer({ photos, index, onIndexChange, onClose }) {
         Foto av {photo.displayName}
         {photos.length > 1 && <span className="gallery-fullscreen-count"> · {index + 1} / {photos.length}</span>}
       </p>
+      <button type="button" className="gallery-fullscreen-save" onClick={handleSave} disabled={saving}>
+        <SaveIcon /> {saving ? 'Hämtar…' : 'Spara bild'}
+      </button>
     </div>
   )
 }

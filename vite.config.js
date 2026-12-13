@@ -5,7 +5,9 @@ import { writeFileSync } from 'fs'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
-  writeFileSync(
+  // Emulatorläget har ingen push och får inte skriva över filen med påhittade värden,
+  // eftersom en samtidig vanlig dev-server använder samma fil.
+  if (env.VITE_USE_EMULATORS !== 'true') writeFileSync(
     './public/firebase-messaging-sw.js',
     `importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js')
 importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js')

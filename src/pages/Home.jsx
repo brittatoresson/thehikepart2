@@ -3,13 +3,17 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { db } from '../firebase'
 import { useAuth } from '../context/useAuth'
-import heroTopLeft from '../assets/botanical/hero_top_left.png'
-import heroBottomRight from '../assets/botanical/hero_bottom_right.png'
-import homeIllustration from '../assets/home-illustration.jpg'
+import heroTopLeft from '../assets/botanical/hero_top_left.webp'
+import heroBottomRight from '../assets/botanical/hero_bottom_right.webp'
+import homeIllustration from '../assets/home-illustration.webp'
 
 const WEDDING = new Date('2027-06-05T14:00:00+02:00') // svensk sommartid, oavsett gästens tidszon
 const WEDDING_DAY_END = Date.parse('2027-06-05T22:00:00.000Z') // 6 juni 2027 kl. 00.00 i Sverige (CEST)
-const MAPS_URL = 'https://maps.google.com/?q=Östergötland,+Sverige'
+// Vigselkyrkan och festlokalen. Byt festlokalens sökning mot exakt adress när den är bekräftad.
+const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=' +
+  encodeURIComponent('Rappestads kyrka, Johan Bergströmsväg 1, 583 91 Rappestad')
+const PARTY_MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=' +
+  encodeURIComponent('Olais lada, Linköping')
 
 // Samma linjeikoner som i bottennavigeringen, så startsidans kort känns igen.
 const EnvelopeIcon = () => (
@@ -78,7 +82,8 @@ function Countdown() {
   )
 }
 
-const EMPTY_GUEST = () => ({ name: '', dietary: '' })
+// preParty: uppvärmningen fredag 4 juni (kvällen före bröllopet), true/false per person; null = inte besvarat.
+const EMPTY_GUEST = () => ({ name: '', dietary: '', preParty: null })
 
 function RsvpModal({ onClose }) {
   const { currentUser, userProfile } = useAuth()
@@ -103,8 +108,12 @@ function RsvpModal({ onClose }) {
         setHasExisting(true)
       }
       setGuests(d?.guests?.length
-        ? d.guests.map(g => ({ ...g, dietary: d.attending === false ? '' : g.dietary ?? '' }))
-        : [{ name: ownName, dietary: '' }])
+        ? d.guests.map(g => ({
+          ...g,
+          dietary: d.attending === false ? '' : g.dietary ?? '',
+          preParty: d.attending === true && typeof g.preParty === 'boolean' ? g.preParty : null,
+        }))
+        : [{ ...EMPTY_GUEST(), name: ownName }])
       setLoading(false)
     }).catch(err => {
       console.error('Kunde inte hämta OSA-svaret', err)
@@ -140,7 +149,7 @@ function RsvpModal({ onClose }) {
 
   function chooseAttending(value) {
     setAttending(value)
-    if (!value) setGuests(current => current.map(g => ({ ...g, dietary: '' })))
+    if (!value) setGuests(current => current.map(g => ({ ...g, dietary: '', preParty: null })))
     setError('')
   }
 
@@ -151,12 +160,17 @@ function RsvpModal({ onClose }) {
       setError('Fyll i namn på alla rader, eller ta bort tomma rader med ✕.')
       return
     }
+    if (attending && guests.some(g => typeof g.preParty !== 'boolean')) {
+      setError('Svara ja eller nej på uppvärmningen för alla gäster.')
+      return
+    }
     setError('')
     setSubmitting(true)
     try {
       const cleanGuests = guests.map(g => ({
         name: g.name.trim(),
         dietary: attending ? g.dietary.trim() : '',
+        preParty: attending ? g.preParty : null,
       }))
       const data = {
         userId: currentUser.uid,
@@ -263,6 +277,34 @@ function RsvpModal({ onClose }) {
               </div>
             )}
 
+            {attending && (
+              <fieldset className="rsvp-preparty">
+                <legend className="rsvp-question">Kommer ni på uppvärmningen fredag 4 juni?</legend>
+                {guests.map((g, i) => {
+                  const label = g.name.trim() || `Gäst ${i + 1}`
+                  return (
+                    <div key={i} className="rsvp-preparty-row">
+                      <span className="rsvp-preparty-name">{label}</span>
+                      <div className="rsvp-preparty-choices" role="group" aria-label={`Uppvärmning, ${label}`}>
+                        <button
+                          type="button"
+                          className={`rsvp-preparty-btn${g.preParty === true ? ' active' : ''}`}
+                          aria-pressed={g.preParty === true}
+                          onClick={() => updateGuest(i, 'preParty', true)}
+                        >Ja</button>
+                        <button
+                          type="button"
+                          className={`rsvp-preparty-btn rsvp-preparty-btn--no${g.preParty === false ? ' active' : ''}`}
+                          aria-pressed={g.preParty === false}
+                          onClick={() => updateGuest(i, 'preParty', false)}
+                        >Nej</button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </fieldset>
+            )}
+
             {error && <p className="auth-error" role="alert">{error}</p>}
 
             <button
@@ -352,11 +394,15 @@ export default function Home() {
           <p>Lördagen den 5 juni 2027</p>
           <p>Vigseln börjar kl. 14:00</p>
         </div>
-        <a className="info-card info-card--link" href={MAPS_URL} target="_blank" rel="noopener noreferrer">
+        <div className="info-card info-card--places">
           <h2>Plats</h2>
-          <p>Östergötland, Sverige</p>
-          <p>Adress meddelas separat</p>
-        </a>
+          <p>
+            <a href={MAPS_URL} target="_blank" rel="noopener noreferrer">Vigsel i Rappestads kyrka</a>
+          </p>
+          <p>
+            <a href={PARTY_MAPS_URL} target="_blank" rel="noopener noreferrer">Fest i Olais lada</a>
+          </p>
+        </div>
         <div className="home-tiles">
           <Link to="/music" className="home-tile">
             <MusicIcon />

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import inspiration from '../assets/dress-code-inspiration.png'
+import inspiration from '../assets/dress-code-inspiration.webp'
 
 export default function DressCode() {
   return (

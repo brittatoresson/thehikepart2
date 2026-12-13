@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
 import {
-  createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
   signOut,
   onAuthStateChanged,
-  updateProfile,
-  deleteUser,
 } from 'firebase/auth'
-import { doc, setDoc, onSnapshot, serverTimestamp } from 'firebase/firestore'
-import { auth, db } from '../firebase'
+import { doc, onSnapshot } from 'firebase/firestore'
+import { httpsCallable } from 'firebase/functions'
+import { auth, db, functions } from '../firebase'
 import { AuthContext } from './useAuth'
 
 export function AuthProvider({ children }) {
@@ -16,29 +15,26 @@ export function AuthProvider({ children }) {
   const [userProfile, setUserProfile] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  async function register(email, password, displayName) {
-    const { user } = await createUserWithEmailAndPassword(auth, email, password)
-    try {
-      await updateProfile(user, { displayName })
-      await setDoc(doc(db, 'users', user.uid), {
-        displayName,
-        email,
-        role: 'guest',
-        createdAt: serverTimestamp(),
-      })
-    } catch (error) {
-      // Ta bort kontot igen så att gästen kan försöka på nytt med samma e-post
-      // i stället för att fastna med ett konto utan profil.
-      await deleteUser(user).catch(deleteError => {
-        console.error('Kontot kunde inte tas bort efter misslyckad registrering', deleteError)
-      })
-      throw error
-    }
+  // Servern kontrollerar inbjudningskoden och skapar konto och profil; därefter loggas gästen in.
+  async function register({ email, password, displayName, inviteCode }) {
+    await httpsCallable(functions, 'registerGuest')({ email, password, displayName, inviteCode })
+    const { user } = await signInWithEmailAndPassword(auth, email.trim(), password)
     return user
   }
 
   function login(email, password) {
     return signInWithEmailAndPassword(auth, email, password)
+  }
+
+  async function resetPassword(email) {
+    try {
+      // Efter bytet kommer gästen tillbaka till inloggningen.
+      await sendPasswordResetEmail(auth, email, { url: `${window.location.origin}/login` })
+    } catch (error) {
+      // En domän som inte är godkänd i Firebase ska inte stoppa själva återställningen.
+      if (error.code !== 'auth/unauthorized-continue-uri' && error.code !== 'auth/invalid-continue-uri') throw error
+      await sendPasswordResetEmail(auth, email)
+    }
   }
 
   function logout() {
@@ -57,8 +53,7 @@ export function AuthProvider({ children }) {
         return
       }
       setLoading(true)
-      // Lyssnar i stället för att läsa en gång: profilen skapas först efter att
-      // kontot loggats in vid registrering, och läsningen får inte fastna offline.
+      // Lyssnar i stället för att läsa en gång, så att läsningen inte fastnar offline.
       unsubscribeProfile = onSnapshot(doc(db, 'users', user.uid), snap => {
         setUserProfile(snap.exists() ? snap.data() : null)
         setLoading(false)
@@ -75,7 +70,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ currentUser, userProfile, register, login, logout, loading }}>
+    <AuthContext.Provider value={{ currentUser, userProfile, register, login, resetPassword, logout, loading }}>
       {children}
     </AuthContext.Provider>
   )

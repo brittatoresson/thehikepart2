@@ -9,7 +9,11 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:rules": "firebase emulators:exec --project demo-june5th --only firestore,storage \"node --test tests/firebase-rules.test.mjs\""
+    "test:rules": "firebase emulators:exec --project demo-june5th --only firestore,storage \"node --test tests/firebase-rules.test.mjs\"",
+    "test:rules:docker": "docker compose -f emulator/compose.yml run --rm -e TMPDIR=/tmp emulators npm run test:rules",
+    "emulators": "docker compose -f emulator/compose.yml up --build",
+    "emulators:seed": "docker compose -f emulator/compose.yml exec emulators node emulator/seed.cjs",
+    "dev:emulator": "vite --mode emulator --host"
   },
   "dependencies": {
     "firebase": "^12.19.0",

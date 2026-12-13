@@ -69,6 +69,9 @@ export default function Login() {
           </button>
         </form>
         <p className="auth-switch">
+          <Link to="/forgot-password" state={{ ...location.state, email }}>Glömt lösenord?</Link>
+        </p>
+        <p className="auth-switch">
           Ny gäst? <Link to="/register" state={location.state}>Registrera dig här</Link>
         </p>
       </div>

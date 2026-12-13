@@ -1,12 +1,31 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    // Samma krav som i Firestore: bara konton med en serverskapad gästprofil.
+    function hasProfile() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid));
+    }
+
     match /photos/{fileName} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null
+      allow read: if hasProfile();
+      // resource == null: filen får inte finnas, så att en befintlig bild aldrig skrivs över.
+      allow create: if hasProfile()
+        && resource == null
         && fileName.matches(request.auth.uid + '_[0-9]+[.][^/]+')
         && request.resource.size < 10 * 1024 * 1024
         && request.resource.contentType.matches('image/.*');
+      allow update, delete: if false;
+    }
+
+    // Miniatyrer för galleriets rutnät: photos/thumbs/<uid>_<siffror>.jpg, skapas av ägaren.
+    match /photos/thumbs/{fileName} {
+      allow read: if hasProfile();
+      allow create: if hasProfile()
+        && resource == null
+        && fileName.matches(request.auth.uid + '_[0-9]+[.]jpg')
+        && request.resource.size < 1024 * 1024
+        && request.resource.contentType == 'image/jpeg';
       allow update, delete: if false;
     }
   }

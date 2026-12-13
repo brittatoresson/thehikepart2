@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { scaledSize, photoStoragePath, fileExtension, runWithConcurrency } from '../src/lib/photoUpload.js'
+import { scaledSize, photoStoragePath, fileExtension, runWithConcurrency, thumbnailPathFor } from '../src/lib/photoUpload.js'
 
 test('large photos are scaled so the longest edge is 2560 px, keeping the aspect ratio', () => {
   assert.deepEqual(scaledSize(4032, 3024), { width: 2560, height: 1920 })
@@ -46,4 +46,10 @@ test('one failed upload does not stop the others', async () => {
     return item
   })
   assert.deepEqual(results.map(r => r.status), ['fulfilled', 'rejected', 'fulfilled'])
+})
+
+test('thumbnail paths live under photos/thumbs with the same name and a .jpg extension', () => {
+  assert.equal(thumbnailPathFor('photos/uid123_1730000000000001.heic'), 'photos/thumbs/uid123_1730000000000001.jpg')
+  assert.equal(thumbnailPathFor('photos/uid123_1730000000000001.jpg'), 'photos/thumbs/uid123_1730000000000001.jpg')
+  assert.match(thumbnailPathFor(photoStoragePath('uid123', 1730000000000, 4, 'png')), /^photos\/thumbs\/uid123_[0-9]+[.]jpg$/)
 })

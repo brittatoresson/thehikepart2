@@ -6,7 +6,7 @@ function csvCell(value) {
 }
 
 function buildGuestCsv(users, rsvps) {
-  const rows = [['Namn', 'E-post', 'Närvaro', 'Allergier / matpreferenser', 'Registrerad av']]
+  const rows = [['Namn', 'E-post', 'Närvaro', 'Uppvärmning 4 juni', 'Allergier / matpreferenser', 'Registrerad av']]
   const registrations = new Map(users.map(user => [user.id, user]))
   for (const [id, rsvp] of rsvps) {
     if (!registrations.has(id)) registrations.set(id, { id, displayName: rsvp.displayName })
@@ -18,7 +18,10 @@ function buildGuestCsv(users, rsvps) {
     const guests = (rsvp?.attending === true || rsvp?.attending === false) && rsvp.guests?.length
       ? rsvp.guests : [{ name: user.displayName, dietary: '' }]
     for (const guest of guests) {
-      rows.push([guest.name, user.email, status, rsvp?.attending === true ? guest.dietary : '', user.displayName])
+      // Uppvärmningen frågas bara för den som kommer; äldre ja-svar saknar svaret.
+      const preParty = rsvp?.attending !== true ? ''
+        : guest.preParty === true ? 'Ja' : guest.preParty === false ? 'Nej' : 'Ej svarat'
+      rows.push([guest.name, user.email, status, preParty, rsvp?.attending === true ? guest.dietary : '', user.displayName])
     }
   }
   return '\uFEFF' + rows.map(row => row.map(csvCell).join(';')).join('\r\n') + '\r\n'

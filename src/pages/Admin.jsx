@@ -54,7 +54,7 @@ function GuestExport() {
       <button className="btn-primary" onClick={handleExport} disabled={exporting}>
         {exporting ? 'Exporterar…' : 'Exportera gästlista och matpreferenser'}
       </button>
-      <p className="admin-export-help">En rad per anmäld person, inklusive namn, kontaktens e-post, närvaro och allergier/matpreferenser. Registrerade som inte svarat eller tackat nej ingår också.</p>
+      <p className="admin-export-help">En rad per anmäld person, inklusive namn, kontaktens e-post, närvaro, svar om uppvärmningen 4 juni och allergier/matpreferenser. Registrerade som inte svarat eller tackat nej ingår också.</p>
       {error && <p className="auth-error" role="alert">{error}</p>}
     </div>
   )
@@ -109,6 +109,17 @@ function OsaTab() {
     .reduce((sum, r) => sum + (r.guests?.length || 1), 0)
   const pending = users.filter(u => !rsvps[u.id])
 
+  // Uppvärmningen 4 juni. Ja-svar utan personrader eller från före frågan räknas som ej besvarade.
+  const preParty = Object.values(rsvps)
+    .filter(r => r.attending === true)
+    .flatMap(r => r.guests?.length ? r.guests : [{}])
+    .reduce((acc, g) => {
+      if (g.preParty === true) acc.yes++
+      else if (g.preParty === false) acc.no++
+      else acc.unanswered++
+      return acc
+    }, { yes: 0, no: 0, unanswered: 0 })
+
   const dietaryCounts = Object.values(rsvps)
     .filter(r => r.attending === true)
     .flatMap(r => r.guests || [])
@@ -137,6 +148,28 @@ function OsaTab() {
           <p className="osa-summary-label">Ej svarat</p>
         </div>
       </div>
+
+      {attendingGuestCount > 0 && (
+        <div className="osa-dietary-summary">
+          <p className="osa-dietary-title">Uppvärmning fredag 4 juni</p>
+          <div className="osa-dietary-list">
+            <div className="osa-dietary-item">
+              <span className="osa-dietary-label">Kommer</span>
+              <span className="osa-dietary-count">{preParty.yes}</span>
+            </div>
+            <div className="osa-dietary-item">
+              <span className="osa-dietary-label">Kommer ej</span>
+              <span className="osa-dietary-count">{preParty.no}</span>
+            </div>
+            {preParty.unanswered > 0 && (
+              <div className="osa-dietary-item">
+                <span className="osa-dietary-label">Ej svarat</span>
+                <span className="osa-dietary-count">{preParty.unanswered}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {Object.keys(dietaryCounts).length > 0 && (
         <div className="osa-dietary-summary">
@@ -168,6 +201,11 @@ function OsaTab() {
                       <div key={i} className="osa-guest-item">
                         <span className="osa-guest-name">{g.name}</span>
                         {rsvp.attending === true && g.dietary && <span className="osa-guest-dietary">{g.dietary}</span>}
+                        {rsvp.attending === true && (
+                          <span className="osa-guest-preparty">
+                            Uppvärmning: {g.preParty === true ? 'ja' : g.preParty === false ? 'nej' : 'ej svarat'}
+                          </span>
+                        )}
                       </div>
                     ))}
                   </div>

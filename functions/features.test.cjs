@@ -6,6 +6,7 @@ const { getMessaging } = require('firebase-admin/messaging')
 const { voteForWish, exportGuests, getFaqs, saveFaqs, deletePhoto, sendPushNotification } = require('./index')
 const { normalizeFaqs } = require('./faq-service')
 const { GUEST_DELETE_CUTOFF, GUEST_DELETE_CLOSED, deletePhotoRecord } = require('./photo-service')
+const { registerGuestAccount } = require('./registration-service')
 const defaultFaqs = require('./faq-defaults.json')
 
 test('CSV contains all RSVP people, declining and unanswered registrations', () => {
@@ -16,21 +17,23 @@ test('CSV contains all RSVP people, declining and unanswered registrations', () 
   ]
   const rsvps = new Map([
     ['one', { attending: true, guests: [
-      { name: 'Åsa', dietary: 'Nötallergi, vegetarisk' },
+      { name: 'Åsa', dietary: 'Nötallergi, vegetarisk', preParty: true },
       { name: 'Bo', dietary: '' },
+      { name: 'Cia', dietary: '', preParty: false },
     ] }],
     ['two', { attending: false, guests: [
-      { name: 'Östen', dietary: 'Ska inte exporteras' },
+      { name: 'Östen', dietary: 'Ska inte exporteras', preParty: true },
       { name: 'Eva', dietary: 'Ska inte exporteras' },
     ] }],
   ])
   assert.equal(buildGuestCsv(users, rsvps), '\uFEFF' + [
-    '"Namn";"E-post";"Närvaro";"Allergier / matpreferenser";"Registrerad av"',
-    '"Åsa";"asa@example.test";"Kommer";"Nötallergi, vegetarisk";"Åsa"',
-    '"Bo";"asa@example.test";"Kommer";"";"Åsa"',
-    '"Östen";"osten@example.test";"Kommer ej";"";"Östen"',
-    '"Eva";"osten@example.test";"Kommer ej";"";"Östen"',
-    '"Elsa";"elsa@example.test";"Ej svarat";"";"Elsa"',
+    '"Namn";"E-post";"Närvaro";"Uppvärmning 4 juni";"Allergier / matpreferenser";"Registrerad av"',
+    '"Åsa";"asa@example.test";"Kommer";"Ja";"Nötallergi, vegetarisk";"Åsa"',
+    '"Bo";"asa@example.test";"Kommer";"Ej svarat";"";"Åsa"',
+    '"Cia";"asa@example.test";"Kommer";"Nej";"";"Åsa"',
+    '"Östen";"osten@example.test";"Kommer ej";"";"";"Östen"',
+    '"Eva";"osten@example.test";"Kommer ej";"";"";"Östen"',
+    '"Elsa";"elsa@example.test";"Ej svarat";"";"";"Elsa"',
     '',
   ].join('\r\n'))
 })
@@ -40,7 +43,7 @@ test('CSV preserves legacy declining replies without a guest list', () => {
     [{ id: 'legacy', displayName: 'Kontakt', email: 'kontakt@example.test' }],
     new Map([['legacy', { attending: false, guests: [] }]]),
   )
-  assert.ok(csv.includes('"Kontakt";"kontakt@example.test";"Kommer ej";"";"Kontakt"'))
+  assert.ok(csv.includes('"Kontakt";"kontakt@example.test";"Kommer ej";"";"";"Kontakt"'))
 })
 
 test('CSV escapes separators, quotes and newlines and protects against Excel formulas', () => {
@@ -64,7 +67,7 @@ test('CSV includes RSVPs without a user profile and handles empty data', () => {
   const csv = buildGuestCsv([], new Map([
     ['removed-user', { displayName: 'Kontakt', attending: true, guests: [{ name: 'Gäst' }] }],
   ]))
-  assert.ok(csv.includes('"Gäst";"";"Kommer";"";"Kontakt"'))
+  assert.ok(csv.includes('"Gäst";"";"Kommer";"Ej svarat";"";"Kontakt"'))
   assert.equal(buildGuestCsv([], new Map()).split('\r\n').length, 2)
 })
 
@@ -180,12 +183,12 @@ test('export reads the admin role on the server and returns a combined CSV', asy
     }
     assert.equal(name, 'rsvps')
     return { get: async () => ({ docs: [
-      { id: 'guest', data: () => ({ attending: true, guests: [{ name: 'Gäst', dietary: 'Vegan' }] }) },
+      { id: 'guest', data: () => ({ attending: true, guests: [{ name: 'Gäst', dietary: 'Vegan', preParty: true }] }) },
     ] }) }
   })
   const result = await exportGuests.run({ auth: { uid: 'admin' } })
   assert.deepEqual(Object.keys(result), ['csv'])
-  assert.ok(result.csv.includes('"Gäst";"guest@example.test";"Kommer";"Vegan";"Gäst"'))
+  assert.ok(result.csv.includes('"Gäst";"guest@example.test";"Kommer";"Ja";"Vegan";"Gäst"'))
 })
 
 test('export propagates database errors rather than returning a partial file', async t => {
@@ -336,6 +339,7 @@ test('guest deletes own photo file and metadata before the deadline', async () =
     now: GUEST_DELETE_CUTOFF - 1,
   }), { success: true })
   assert.ok(fixture.operations.includes('storage:photos/guest_123.jpg:true'))
+  assert.ok(fixture.operations.includes('storage:photos/thumbs/guest_123.jpg:true'))
   assert.equal(fixture.operations.at(-1), 'document')
 })
 
@@ -483,4 +487,91 @@ test('FAQ defaults include confirmed dress code, indoor ceremony and evening bus
   assert.match(byId['evening-bus'].a, /festlokalen till Linköpings centrum/)
   assert.equal(byId.transport.q, 'Hur funkar transport under dagen?')
   assert.deepEqual(normalizeFaqs(defaultFaqs), defaultFaqs)
+})
+
+function makeRegistrationFixture({ createError, profileError } = {}) {
+  const fixture = { created: [], deleted: [], profiles: [] }
+  fixture.auth = {
+    createUser: async input => {
+      if (createError) throw Object.assign(new Error(createError), { code: createError })
+      fixture.created.push(input)
+      return { uid: 'new-uid', email: input.email }
+    },
+    deleteUser: async uid => { fixture.deleted.push(uid) },
+  }
+  fixture.db = {
+    collection: name => {
+      assert.equal(name, 'users')
+      return { doc: uid => ({ set: async data => {
+        if (profileError) throw new Error(profileError)
+        fixture.profiles.push({ uid, data })
+      } }) }
+    },
+  }
+  return fixture
+}
+
+const validRegistration = { inviteCode: ' Bröllop2027 ', displayName: ' Åsa ', email: ' asa@example.test ', password: 'hemligt' }
+
+test('registration checks the invite code on the server, case-insensitively', async () => {
+  const fixture = makeRegistrationFixture()
+  await assert.rejects(
+    registerGuestAccount({ ...fixture, expectedCode: 'bröllop2027', data: { ...validRegistration, inviteCode: 'fel' } }),
+    { code: 'permission-denied' })
+  await assert.rejects(
+    registerGuestAccount({ ...fixture, expectedCode: 'bröllop2027', data: { ...validRegistration, inviteCode: undefined } }),
+    { code: 'permission-denied' })
+  assert.equal(fixture.created.length, 0)
+
+  const result = await registerGuestAccount({ ...fixture, expectedCode: 'bröllop2027', data: validRegistration })
+  assert.deepEqual(result, { uid: 'new-uid' })
+  assert.deepEqual(fixture.created, [{ email: 'asa@example.test', password: 'hemligt', displayName: 'Åsa' }])
+  assert.equal(fixture.profiles.length, 1)
+  assert.equal(fixture.profiles[0].uid, 'new-uid')
+  assert.equal(fixture.profiles[0].data.role, 'guest')
+  assert.equal(fixture.profiles[0].data.displayName, 'Åsa')
+  assert.equal(fixture.profiles[0].data.email, 'asa@example.test')
+})
+
+test('registration refuses to run without a configured invite code', async () => {
+  for (const expectedCode of [undefined, '', '  ']) {
+    const fixture = makeRegistrationFixture()
+    await assert.rejects(
+      registerGuestAccount({ ...fixture, expectedCode, data: { ...validRegistration, inviteCode: expectedCode } }),
+      { code: 'failed-precondition' })
+    assert.equal(fixture.created.length, 0)
+  }
+})
+
+test('registration validates name, email and password before creating an account', async () => {
+  const fixture = makeRegistrationFixture()
+  for (const data of [
+    { ...validRegistration, displayName: '  ' },
+    { ...validRegistration, displayName: 'x'.repeat(81) },
+    { ...validRegistration, email: '' },
+    { ...validRegistration, password: '12345' },
+    { ...validRegistration, password: 123456 },
+  ]) {
+    await assert.rejects(registerGuestAccount({ ...fixture, expectedCode: 'bröllop2027', data }),
+      { code: 'invalid-argument' })
+  }
+  assert.equal(fixture.created.length, 0)
+})
+
+test('registration maps existing and invalid email to readable errors', async () => {
+  for (const [createError, code] of [
+    ['auth/email-already-exists', 'already-exists'],
+    ['auth/invalid-email', 'invalid-argument'],
+  ]) {
+    const fixture = makeRegistrationFixture({ createError })
+    await assert.rejects(registerGuestAccount({ ...fixture, expectedCode: 'bröllop2027', data: validRegistration }),
+      { code })
+  }
+})
+
+test('registration removes the account again if the profile cannot be saved', async () => {
+  const fixture = makeRegistrationFixture({ profileError: 'Firestore nere' })
+  await assert.rejects(registerGuestAccount({ ...fixture, expectedCode: 'bröllop2027', data: validRegistration }),
+    /Firestore nere/)
+  assert.deepEqual(fixture.deleted, ['new-uid'])
 })

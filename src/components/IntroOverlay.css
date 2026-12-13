@@ -284,7 +284,7 @@
   );
 }
 
-/* Sigillet är Johannas egen bild (src/assets/seal.png, genomskinlig bakgrund) */
+/* Sigillet är Johannas egen bild (src/assets/seal.webp, genomskinlig bakgrund) */
 .intro-seal {
   position: absolute;
   z-index: 5;

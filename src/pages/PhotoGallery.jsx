@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   collection, addDoc, serverTimestamp,
 } from 'firebase/firestore'
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage'
+import { ref, uploadBytes, uploadBytesResumable, getDownloadURL } from 'firebase/storage'
 import { httpsCallable } from 'firebase/functions'
 import { db, storage, functions } from '../firebase'
 import { useAuth } from '../context/useAuth'
@@ -11,9 +11,23 @@ import UploaderFilter from '../components/UploaderFilter'
 import PhotoViewer from '../components/PhotoViewer'
 import { useLiveCollection } from '../hooks/useLiveCollection'
 import {
-  MAX_UPLOAD_BYTES, UPLOAD_CONCURRENCY, compressImage, fileExtension, photoStoragePath, runWithConcurrency,
+  MAX_UPLOAD_BYTES, UPLOAD_CONCURRENCY, compressImage, createThumbnail, fileExtension, photoStoragePath,
+  runWithConcurrency, thumbnailPathFor,
 } from '../lib/photoUpload'
-import galleriIllustration from '../assets/galleri-illustration.jpg'
+
+// Laddar upp miniatyren. Ett fel här stoppar inte bilden: rutnätet visar då hela bilden.
+async function uploadThumbnail(file, storagePath) {
+  try {
+    const thumb = await createThumbnail(file)
+    if (!thumb) return null
+    const snapshot = await uploadBytes(ref(storage, thumbnailPathFor(storagePath)), thumb, { contentType: 'image/jpeg' })
+    return await getDownloadURL(snapshot.ref)
+  } catch (error) {
+    console.warn('Miniatyren kunde inte skapas', { code: error.code }, error)
+    return null
+  }
+}
+import galleriIllustration from '../assets/galleri-illustration.webp'
 
 function uploadErrorMessage(err) {
   if (err.stage === 'too-large') return 'Bilden är för stor, välj en bild som är mindre än 10 MiB.'
@@ -27,6 +41,14 @@ const CameraIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
     <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
     <circle cx="12" cy="13" r="4" />
+  </svg>
+)
+
+const TrashIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <polyline points="3 6 5 6 21 6" />
+    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+    <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
   </svg>
 )
 
@@ -130,10 +152,12 @@ export default function PhotoGallery() {
       err.stage = 'upload'
       throw err
     }
+    const thumbUrl = await uploadThumbnail(compressed, path)
     try {
       const url = await getDownloadURL(snapshot.ref)
       await addDoc(collection(db, 'photos'), {
         url,
+        ...(thumbUrl ? { thumbUrl } : {}),
         storagePath: path,
         userId: currentUser.uid,
         displayName: userProfile?.displayName ?? 'Gäst',
@@ -258,6 +282,7 @@ export default function PhotoGallery() {
           </button>
         </div>
       )}
+      <p className="gallery-share-note">Bilderna syns för alla gäster, som också kan spara dem.</p>
 
       <input
         ref={cameraRef}
@@ -304,8 +329,8 @@ export default function PhotoGallery() {
                 onClick={() => openPhoto(photo)}
                 aria-label={`Foto av ${photo.displayName}`}
               >
-                <img src={photo.url} alt="" loading="lazy" />
-                <span className="gallery-item-name">{photo.displayName}</span>
+                {/* Äldre bilder saknar miniatyr och visar hela bilden. */}
+                <img src={photo.thumbUrl ?? photo.url} alt="" loading="lazy" decoding="async" />
               </button>
               {photo.userId === currentUser.uid && (
                 <button
@@ -317,8 +342,9 @@ export default function PhotoGallery() {
                     setDeleteSuccess(false)
                   }}
                   aria-label={`Ta bort egen bild uppladdad av ${photo.displayName}`}
+                  title="Ta bort"
                 >
-                  Ta bort
+                  <TrashIcon />
                 </button>
               )}
             </div>

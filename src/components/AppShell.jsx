@@ -28,6 +28,40 @@ function NotificationBanner({ onAllow, onDismiss }) {
   )
 }
 
+const IOS_HINT_KEY = 'june5th:iosInstallHintDismissed'
+
+// På iPhone fungerar notiser bara när appen lagts till på hemskärmen och öppnas därifrån.
+// I en vanlig Safari-flik finns inget notis-API, så den vanliga bannern kan inte visas.
+function shouldShowIosInstallHint() {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  const installed = navigator.standalone === true
+    || window.matchMedia?.('(display-mode: standalone)').matches
+  if (!ios || installed) return false
+  try {
+    return localStorage.getItem(IOS_HINT_KEY) !== '1'
+  } catch {
+    return true
+  }
+}
+
+function IosInstallHint({ onDismiss }) {
+  return (
+    <div className="notif-banner" role="complementary">
+      <div className="notif-banner-text">
+        <p className="notif-banner-title">Vill du få notiser på iPhone?</p>
+        <p className="notif-banner-sub">
+          Tryck på dela-knappen i Safari och välj ”Lägg till på hemskärmen”. Öppna sedan appen
+          från hemskärmen och tillåt notiser.
+        </p>
+      </div>
+      <div className="notif-banner-actions">
+        <button className="notif-dismiss-btn" onClick={onDismiss} aria-label="Stäng">✕</button>
+      </div>
+    </div>
+  )
+}
+
 function PushToast({ title, body, onClose }) {
   useEffect(() => {
     const t = setTimeout(onClose, 5000)
@@ -59,6 +93,17 @@ export default function AppShell() {
   const introActive = introPhase !== 'done'
 
   const showBanner = permissionState === 'default' && !bannerDismissed && !introActive
+  const [iosHintVisible, setIosHintVisible] = useState(shouldShowIosInstallHint)
+  const showIosHint = iosHintVisible && !showBanner && !introActive
+
+  function dismissIosHint() {
+    setIosHintVisible(false)
+    try {
+      localStorage.setItem(IOS_HINT_KEY, '1')
+    } catch {
+      // Ingen lagring: tipset visas igen vid nästa besök.
+    }
+  }
 
   async function handleAllow() {
     if (await requestPermission()) setBannerDismissed(true)
@@ -91,6 +136,7 @@ export default function AppShell() {
           onDismiss={() => setBannerDismissed(true)}
         />
       )}
+      {showIosHint && <IosInstallHint onDismiss={dismissIosHint} />}
       {toast && (
         <PushToast title={toast.title} body={toast.body} onClose={clearToast} />
       )}

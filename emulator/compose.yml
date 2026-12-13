@@ -1,0 +1,40 @@
+# Lokala Firebase-emulatorer med påhittad data. Se README, avsnittet "Lokal testmiljö".
+name: june5th-emulators
+
+services:
+  emulators:
+    build: .
+    working_dir: /app
+    volumes:
+      - ..:/app
+      # Emulatorernas nedladdade filer sparas mellan starter.
+      - firebase-cache:/root/.cache/firebase
+      # Testdatan sparas i en Docker-volym. I Windows-mappen misslyckas exporten
+      # (flytten av den färdiga exporten nekas) och den tidigare datan går förlorad.
+      - emulator-data:/data
+    ports:
+      - "4000:4000" # Emulator UI
+      - "4400:4400"
+      - "4500:4500"
+      - "5001:5001" # Functions
+      - "8080:8080" # Firestore
+      - "9099:9099" # Auth
+      - "9150:9150"
+      - "9199:9199" # Storage
+    environment:
+      # Paketen läses från Windows-mappen, vilket är långsamt i Docker; standardgränsen är 10 s.
+      FUNCTIONS_DISCOVERY_TIMEOUT: "120"
+      # Exporten skrivs först till en temporär mapp och flyttas sedan; samma volym krävs.
+      TMPDIR: /data/tmp
+    stop_grace_period: 60s
+    # Inbjudningskoden i emulatorerna är "testkod" (functions/.secret.local, ignoreras av git).
+    # Datan sparas när containern stoppas och läses in vid nästa start.
+    command: >
+      sh -c "mkdir -p /data/tmp;
+      [ -f functions/.secret.local ] || printf 'INVITE_CODE=testkod\n' > functions/.secret.local;
+      exec firebase emulators:start --project demo-june5th --only auth,functions,firestore,storage
+      $$( [ -f /data/export/firebase-export-metadata.json ] && echo --import=/data/export ) --export-on-exit=/data/export"
+
+volumes:
+  firebase-cache:
+  emulator-data:

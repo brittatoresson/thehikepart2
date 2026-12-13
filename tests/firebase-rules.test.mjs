@@ -39,11 +39,23 @@ beforeEach(async () => {
 
 after(async () => { await env?.cleanup() })
 
-test('registration allows only own guest profile', async () => {
+test('profiles can only be created by the server, never by the client', async () => {
   const db = env.authenticatedContext('new').firestore()
   await assertFails(setDoc(doc(db, 'users/new'), { role: 'admin' }))
   await assertFails(setDoc(doc(db, 'users/another'), { role: 'guest' }))
-  await assertSucceeds(setDoc(doc(db, 'users/new'), { role: 'guest', displayName: 'New' }))
+  await assertFails(setDoc(doc(db, 'users/new'), { role: 'guest', displayName: 'New' }))
+})
+
+test('an account without a server-created profile reaches no guest content', async () => {
+  const db = env.authenticatedContext('stranger').firestore()
+  await assertFails(getDoc(doc(db, 'wishes/wish')))
+  await assertFails(getDocs(collection(db, 'photos')))
+  await assertFails(setDoc(doc(db, 'wishes/new'), { userId: 'stranger', song: 'Song', votes: [], voteCount: 0 }))
+  await assertFails(setDoc(doc(db, 'photos/new'), { userId: 'stranger', storagePath: 'photos/stranger_1.jpg' }))
+  await assertFails(setDoc(doc(db, 'rsvps/stranger'), { attending: true }))
+  const storage = env.authenticatedContext('stranger').storage()
+  await assertFails(getBytes(ref(storage, photoPath)))
+  await assertFails(uploadBytes(ref(storage, 'photos/stranger_1.jpg'), bytes, metadata))
 })
 
 test('profile edits cannot change, remove or recreate role', async () => {
@@ -102,6 +114,26 @@ test('upload rejects anonymous users, non-images, nested paths and files at 10 M
   await assertFails(uploadBytes(ref(storage, 'photos/nested/guest_789.jpg'), bytes, metadata))
   await assertSucceeds(uploadBytes(ref(storage, 'photos/guest_888.jpg'), new Uint8Array(10 * 1024 * 1024 - 1), metadata))
   await assertFails(uploadBytes(ref(storage, 'photos/guest_999.jpg'), new Uint8Array(10 * 1024 * 1024), metadata))
+})
+
+test('thumbnails: own small JPEG under photos/thumbs only, readable by guests, never overwritten', async () => {
+  const storage = env.authenticatedContext('guest').storage()
+  const thumb = 'photos/thumbs/guest_123.jpg'
+  await assertSucceeds(uploadBytes(ref(storage, thumb), bytes, metadata))
+  await assertSucceeds(getBytes(ref(env.authenticatedContext('other').storage(), thumb)))
+  await assertFails(uploadBytes(ref(storage, thumb), bytes, metadata))
+  await assertFails(uploadBytes(ref(storage, 'photos/thumbs/other_123.jpg'), bytes, metadata))
+  await assertFails(uploadBytes(ref(storage, 'photos/thumbs/guest_124.png'), bytes, { contentType: 'image/png' }))
+  await assertFails(uploadBytes(ref(storage, 'photos/thumbs/guest_125.jpg'), new Uint8Array(1024 * 1024), metadata))
+  await assertFails(uploadBytes(ref(env.authenticatedContext('stranger').storage(), 'photos/thumbs/stranger_1.jpg'), bytes, metadata))
+  await assertFails(getBytes(ref(env.unauthenticatedContext().storage(), thumb)))
+  await assertFails(deleteObject(ref(storage, thumb)))
+})
+
+test('photo records accept a string thumbUrl only', async () => {
+  const db = env.authenticatedContext('guest').firestore()
+  await assertSucceeds(setDoc(doc(db, 'photos/with-thumb'), { userId: 'guest', storagePath: 'photos/guest_457.jpg', thumbUrl: 'https://example.test/t.jpg' }))
+  await assertFails(setDoc(doc(db, 'photos/bad-thumb'), { userId: 'guest', storagePath: 'photos/guest_458.jpg', thumbUrl: 42 }))
 })
 
 test('music creation, own deletion and admin moderation work; client voting, forged ownership and foreign deletion denied', async () => {

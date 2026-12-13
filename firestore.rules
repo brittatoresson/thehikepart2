@@ -5,6 +5,14 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Profilen skapas bara av funktionen registerGuest efter kontroll av inbjudningskoden.
+    // Ett konto som skapats förbi den (t.ex. direkt mot Firebase Auth) saknar profil
+    // och kommer därför inte åt gästernas innehåll.
+    function hasProfile() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
     function isAdmin() {
       return signedIn()
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
@@ -12,16 +20,15 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow create: if signedIn() && request.auth.uid == uid
-        && request.resource.data.role == 'guest';
+      allow create: if false;
       allow update: if signedIn() && request.auth.uid == uid
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']);
       allow delete: if false;
     }
 
     match /wishes/{id} {
-      allow read: if signedIn();
-      allow create: if signedIn()
+      allow read: if hasProfile();
+      allow create: if hasProfile()
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.votes == []
         && request.resource.data.voteCount == 0
@@ -29,15 +36,16 @@ service cloud.firestore {
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
       allow delete: if isAdmin()
-        || (signedIn() && resource.data.userId == request.auth.uid);
+        || (hasProfile() && resource.data.userId == request.auth.uid);
     }
 
     match /photos/{id} {
-      allow read: if signedIn();
-      allow create: if signedIn()
+      allow read: if hasProfile();
+      allow create: if hasProfile()
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.storagePath is string
-        && request.resource.data.storagePath.matches('photos/' + request.auth.uid + '_[0-9]+[.][^/]+');
+        && request.resource.data.storagePath.matches('photos/' + request.auth.uid + '_[0-9]+[.][^/]+')
+        && (!('thumbUrl' in request.resource.data) || request.resource.data.thumbUrl is string);
       allow update, delete: if false;
     }
 
@@ -52,8 +60,8 @@ service cloud.firestore {
     }
 
     match /rsvps/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow write: if signedIn() && request.auth.uid == uid;
+      allow read: if hasProfile() && (request.auth.uid == uid || isAdmin());
+      allow write: if hasProfile() && request.auth.uid == uid;
     }
   }
 }
