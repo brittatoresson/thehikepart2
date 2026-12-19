@@ -351,6 +351,8 @@ h1, h2, h3, h4 {
   border-radius: var(--radius);
   text-align: left;
   cursor: pointer;
+  /* Synlig skugga även utan hover (mobil), så att kortet läses som en knapp. */
+  box-shadow: 0 3px 10px rgba(54, 74, 50, 0.25);
   transition: background 0.15s, box-shadow 0.15s, transform 0.15s;
   -webkit-tap-highlight-color: transparent;
 }
@@ -358,7 +360,7 @@ h1, h2, h3, h4 {
 @media (hover: hover) {
   .home-cta:hover {
     background: #475C42;
-    box-shadow: 0 4px 16px rgba(95, 126, 92, 0.2);
+    box-shadow: 0 6px 18px rgba(54, 74, 50, 0.3);
     transform: translateY(-2px);
   }
 }
@@ -860,8 +862,7 @@ h1, h2, h3, h4 {
   color: var(--text);
 }
 
-.music-vote-help,
-.admin-export-help {
+.music-vote-help {
   color: var(--text);
   font-size: 0.8rem;
   line-height: 1.5;
@@ -1054,6 +1055,8 @@ h1, h2, h3, h4 {
 .gallery-uploader-options {
   max-height: 12rem;
   overflow-y: auto;
+  /* Scrollen stannar i listan och fortsätter inte på sidan när listans slut nås. */
+  overscroll-behavior: contain;
   margin: 0;
   padding: 0;
   border: 0;
@@ -1711,16 +1714,6 @@ h1, h2, h3, h4 {
   padding: 3.5rem 2rem 3rem;
   text-align: center;
   margin-bottom: 1.25rem;
-}
-
-.auth-app-name {
-  font-family: var(--font-body);
-  font-size: 0.85rem;
-  letter-spacing: 0.35em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  font-weight: 400;
-  margin-bottom: 0.4rem;
 }
 
 .auth-couple {

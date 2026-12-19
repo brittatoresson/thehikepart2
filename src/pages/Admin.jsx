@@ -54,7 +54,6 @@ function GuestExport() {
       <button className="btn-primary" onClick={handleExport} disabled={exporting}>
         {exporting ? 'Exporterar…' : 'Exportera gästlista och matpreferenser'}
       </button>
-      <p className="admin-export-help">En rad per anmäld person, inklusive namn, kontaktens e-post, närvaro, svar om uppvärmningen 4 juni och allergier/matpreferenser. Registrerade som inte svarat eller tackat nej ingår också.</p>
       {error && <p className="auth-error" role="alert">{error}</p>}
     </div>
   )

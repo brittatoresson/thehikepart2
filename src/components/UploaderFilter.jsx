@@ -15,8 +15,13 @@ export default function UploaderFilter({ uploaders, selectedIds, onChange }) {
     ? 'Alla uppladdare'
     : uploaders.filter(uploader => selectedIds.includes(uploader.id)).map(uploader => uploader.name).join(', ') || 'Valda uppladdare'
 
+  // På pekskärmar får sökfältet inte fokus direkt: tangentbordet skulle då täcka
+  // halva skärmen innan gästen ens valt att söka. Öppnas listan med tangentbordet
+  // (klick utan pekare, detail === 0) får sökfältet alltid fokus.
+  const focusSearchOnOpen = useRef(false)
+
   useEffect(() => {
-    if (isOpen) searchRef.current?.focus()
+    if (isOpen && focusSearchOnOpen.current) searchRef.current?.focus()
   }, [isOpen])
 
   function close() {
@@ -57,9 +62,14 @@ export default function UploaderFilter({ uploaders, selectedIds, onChange }) {
           aria-expanded={isOpen}
           aria-controls={menuId}
           aria-label={`Visa bilder från: ${selectionLabel}`}
-          onClick={() => {
-            if (isOpen) close()
-            else setIsOpen(true)
+          onClick={event => {
+            if (isOpen) {
+              close()
+              return
+            }
+            const isTouch = window.matchMedia?.('(pointer: coarse)').matches ?? false
+            focusSearchOnOpen.current = event.detail === 0 || !isTouch
+            setIsOpen(true)
           }}
         >
           <span>{selectionLabel}</span>

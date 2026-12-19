@@ -102,7 +102,7 @@ Appen byggs som en **PWA** vilket innebär:
 ### 5.4 Kommunikation med brudpar/toastmaster
 
 - Gäster kan skicka ett **direktmeddelande till brudparet/toastmaster** via ett kontaktformulär i appen
-- Formuläret öppnar gästens **e-postklient** med förifylld mottagare: britta.toresson@gmail.com och johanna.norell@live.com
+- Formuläret öppnar gästens **e-postklient** med förifylld mottagare: britta.toresson@gmail.com och johanna.norell@live.se
 - Ingen inbyggd chattfunktion i denna version (utvärderas senare)
 
 **Toastmaster-anmälan:**
@@ -232,7 +232,7 @@ Följande funktioner är identifierade men skjuts till framtida versioner:
 |---|---|---|
 | 1 | Spotify-integration | ✅ Avvaktar – nice to have till senare version |
 | 2 | Appens namn | ✅ **June 5th** |
-| 3 | Brudparets e-post | ✅ britta.toresson@gmail.com, johanna.norell@live.com |
+| 3 | Brudparets e-post | ✅ britta.toresson@gmail.com, johanna.norell@live.se |
 | 4 | Toastmasterns e-post | ⏳ Återkommer |
 | 5 | Visuellt tema / färgpalett | ✅ Misty sage + krämvit, inspirerat av save the date-kortet |
 | 6 | Inbjudningslänk gemensam eller unik per gäst | ✅ **Gemensam länk** – gästen registrerar sig med unik e-post |

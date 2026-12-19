@@ -1,7 +1,7 @@
 import { useAuth } from '../context/useAuth'
 import kontaktIllustration from '../assets/kontakt-illustration.webp'
 
-const COUPLE_EMAIL = 'britta.toresson@gmail.com,johanna.norell@live.com'
+const COUPLE_EMAIL = 'britta.toresson@gmail.com,johanna.norell@live.se'
 const TOASTMASTER_EMAIL = 'toastmaster@june5th.se' // TODO: uppdatera med rätt adress
 
 const MailIcon = () => (
