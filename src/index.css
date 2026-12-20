@@ -191,6 +191,37 @@ h1, h2, h3, h4 {
   }
 }
 
+/* Bredare skärmar: startsidans toppbild går kant i kant med fönstret och blommorna
+   hamnar i skärmens hörn, som på inloggningssidan. Resten av sidan behåller den
+   smala kolumnen. overflow-x: clip hindrar en vågrät rullist (100vw räknar med
+   den lodräta rullisten i Windows). */
+@media (min-width: 768px) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  .home-hero {
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+    min-height: 520px;
+  }
+
+  .home-hero .home-floral {
+    width: clamp(240px, 24vw, 360px);
+  }
+
+  .home-hero .home-floral--top-left {
+    top: 0;
+    left: 0;
+  }
+
+  .home-hero .home-floral--bottom-right {
+    bottom: 0;
+    right: 0;
+  }
+}
+
 .home-eyebrow {
   font-size: 0.75rem;
   color: var(--text);
@@ -1163,6 +1194,18 @@ h1, h2, h3, h4 {
   gap: 0.375rem;
 }
 
+/* Bredare skärmar: rutnätet bryter ut ur den smala kolumnen (högst 1100 px) och får
+   så många kolumner som ryms. Miniatyrerna är 640 px och räcker för rutorna. */
+@media (min-width: 768px) {
+  .gallery-grid {
+    --gallery-width: min(1100px, calc(100vw - 4rem));
+    width: var(--gallery-width);
+    margin-left: calc(50% - var(--gallery-width) / 2);
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 0.5rem;
+  }
+}
+
 .gallery-item {
   position: relative;
   width: 100%;
@@ -1714,6 +1757,42 @@ h1, h2, h3, h4 {
   padding: 3.5rem 2rem 3rem;
   text-align: center;
   margin-bottom: 1.25rem;
+}
+
+/* Bredare skärmar (surfplatta/dator): blommorna flyttar ut till skärmens hörn och
+   växer, så att sidan inte ser ut som en telefonvy mitt på skärmen. Bilderna är
+   ~460–580 px breda och tål därför upp till 360 px utan att bli suddiga. */
+@media (min-width: 768px) {
+  .auth-page {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .auth-header {
+    position: static;
+    isolation: auto;
+    overflow: visible;
+  }
+
+  .auth-page .home-floral {
+    width: clamp(240px, 24vw, 360px);
+  }
+
+  .auth-page .home-floral--top-left {
+    top: 0;
+    left: 0;
+  }
+
+  .auth-page .home-floral--bottom-right {
+    bottom: 0;
+    right: 0;
+  }
+
+  .auth-card {
+    position: relative;
+    z-index: 1;
+  }
 }
 
 .auth-couple {

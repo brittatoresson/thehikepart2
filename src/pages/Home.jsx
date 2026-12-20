@@ -385,7 +385,7 @@ export default function Home() {
           <span className="home-cta-icon" aria-hidden="true"><EnvelopeIcon /></span>
           <span className="home-cta-text">
             <span className="home-cta-title">O.S.A.</span>
-            <span className="home-cta-sub">Vänligen svara senast 1 april 2027</span>
+            <span className="home-cta-sub">Vänligen svara senast 1 februari 2027</span>
           </span>
           <span className="home-cta-arrow" aria-hidden="true">›</span>
         </button>

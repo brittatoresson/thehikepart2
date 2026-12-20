@@ -1,12 +1,11 @@
+import { Link } from 'react-router-dom'
+import { parseFaqAnswer } from '../lib/faqLinks'
+
 export default function FaqAnswer({ text }) {
-  return text.split(/(https?:\/\/[^\s<>]+)/g).map((part, index) => {
-    if (!/^https?:\/\//.test(part)) return part
-    const url = part.replace(/[.,!;:?)]+$/, '')
-    return (
-      <span key={index}>
-        <a href={url}>{url}</a>
-        {part.slice(url.length)}
-      </span>
-    )
+  return parseFaqAnswer(text, window.location.host).map((segment, index) => {
+    if (segment.type === 'text') return segment.text
+    return segment.path
+      ? <Link key={index} to={segment.path}>{segment.label}</Link>
+      : <a key={index} href={segment.href}>{segment.label}</a>
   })
 }
