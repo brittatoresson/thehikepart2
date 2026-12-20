@@ -41,7 +41,7 @@ export function usePushNotifications() {
     setupToken()
 
     const unsub = onMessage(messaging, payload => {
-      const title = payload.notification?.title ?? 'June 5th'
+      const title = payload.notification?.title ?? 'Bröllop – Britta & Johanna'
       const body = payload.notification?.body ?? ''
       setToast({ title, body })
     })

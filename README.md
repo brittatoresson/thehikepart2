@@ -65,7 +65,7 @@ Första gången appen öppnas varje dag (gästens lokala kalenderdag) spelas en 
 
 ## Musikröster och gästexport
 
-Klädinspiration finns på `/dress-code` för inloggade gäster. Den bifogade klädguiden visas oförändrad och kan öppnas i full storlek. FAQ-posten med ID `dress-code` får automatiskt en inspirationslänk på en ny rad efter sitt svar; adminens sparade svar skrivs inte över.
+Klädinspiration finns på `/dress-code` för inloggade gäster. Sedan 20 dec 2026 är klädguiden en HTML-sida ([DressCode.jsx](./src/pages/DressCode.jsx)) i stället för en enda bild: varje figur och accessoar är en egen genomskinlig WebP-bild i [src/assets/dress-code](./src/assets/dress-code) med bildtext i HTML, färgcirklarna är CSS och stoppsymbolen SVG (originalens färgcirklar och stoppsymbol hade kantrester). Texterna kommer från den tidigare klädguiden. På skärmar från 768 px bryter innehållet ut ur den smala kolumnen så att alla fem klänningar ryms på en rad. FAQ-posten med ID `dress-code` får automatiskt en inspirationslänk på en ny rad efter sitt svar; adminens sparade svar skrivs inte över.
 
 - ”Lyssna på Spotify” under låtönskningar i gäst- och adminvyn öppnar Spotify-sökning med låttitel och eventuell artist i ny flik. Tillgänglighetsnamnet förklarar sökbeteendet. Länken använder `/search/<URL-kodad söktext>`, samma form som Spotify-appen och webbspelaren öppnar; den äldre formen `/search/results/` ersattes 2026-10-31 efter rapport om att länken inte fungerade korrekt. URL-kodningen testas i `tests/spotify-link.test.mjs`. Fungerar även för befintliga önskningar utan nya databasfält eller Spotify API. Länken garanterar inte en specifik inspelning.
 

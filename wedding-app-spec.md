@@ -2,7 +2,7 @@
 ### Britta & Johannas Bröllopsapp
 **Datum:** Juni 2026  
 **Bröllop:** Britta & Johanna, 5:e juni 2027, Östergötland  
-**Appnamn:** June 5th  
+**Appnamn:** Bröllop – Britta & Johanna (tidigare June 5th)  
 **Version:** 1.1  
 
 ---
@@ -172,7 +172,7 @@ Tillgänglig enbart för användare med admin-rollen.
 ## 6. Design och UX
 
 - Mobilfirst – all design optimeras primärt för mobiltelefon
-- **Appnamn:** June 5th
+- **Appnamn:** Bröllop – Britta & Johanna (kort: Bröllop)
 
 ### Visuellt tema
 
@@ -231,7 +231,7 @@ Följande funktioner är identifierade men skjuts till framtida versioner:
 | # | Fråga | Status |
 |---|---|---|
 | 1 | Spotify-integration | ✅ Avvaktar – nice to have till senare version |
-| 2 | Appens namn | ✅ **June 5th** |
+| 2 | Appens namn | ✅ **Bröllop – Britta & Johanna** (bytt 2026-12-20 från June 5th) |
 | 3 | Brudparets e-post | ✅ britta.toresson@gmail.com, johanna.norell@live.se |
 | 4 | Toastmasterns e-post | ⏳ Återkommer |
 | 5 | Visuellt tema / färgpalett | ✅ Misty sage + krämvit, inspirerat av save the date-kortet |

@@ -63,7 +63,7 @@ Avbockat betyder implementerat i koden, inte verifierat i Firebase-produktion.
 - [x] Minska huvudbundlen: sidorna bakom inloggningen laddas vid behov och React/Firebase ligger i egna chunks; bygget varnar inte längre för filer över 500 kB.
 - [x] Responsivitet i mobil: formulärfält har 16 px text så att iOS Safari inte zoomar vid fokus, OSA-rutan använder synlig skärmhöjd (dvh), gästernas Ta bort-knappar har minst 44 px tryckyta, korta sidor scrollar inte i installerad app, och hover-effekter gäller bara enheter med mus.
 - [ ] Responsivitet, ej åtgärdat: liten text i bottenmeny och nedräkning (designbeslut), intro-animationen går utanför skärmen i liggande läge.
-- [ ] Minska de statiska bilderna, t.ex. klädkodsinspirationen (1,3 MB) och hero-bilderna (~300 kB vardera).
+- [ ] Minska de statiska bilderna, t.ex. hero-bilderna (~300 kB vardera). Klädkodsbilden är ersatt av en HTML-sida med separata WebP-bilder (2026-12-20).
 - [ ] Bekräfta toastmasterns riktiga e-postadress; nuvarande adress är markerad som TODO i koden.
 - [ ] ~~Förbättra dialogernas fokusfälla, Escape-stängning och återställning av fokus.~~ Bortvalt 2026-12-13.
 - [x] Inbjudningskoden kontrolleras av serverfunktionen `registerGuest` (hemligheten `INVITE_CODE`). Profiler skapas bara av servern och gästinnehåll kräver profil. Kräver publicering: hemlighet, funktioner, webbapp och sist regler.

@@ -168,7 +168,7 @@ exports.sendPushNotification = onDocumentCreated(
         const response = await getMessaging().sendEachForMulticast({
           tokens: tokens.slice(offset, offset + 500),
           notification: { title, body },
-          webpush: { notification: { icon: '/favicon.svg' } },
+          webpush: { notification: { icon: '/icon-192.png' } },
         })
         successCount += response.successCount
         failureCount += response.failureCount

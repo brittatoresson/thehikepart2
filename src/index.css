@@ -607,17 +607,194 @@ h1, h2, h3, h4 {
   transform: translateY(2px) rotate(-135deg);
 }
 
-.dress-code-image {
+/* ─── Klädkod (/dress-code): illustrationer med bildtexter i HTML ─── */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.dress-eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.4rem;
+}
+
+.dress-intro {
+  max-width: 30rem;
+  margin: 0.75rem auto 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.dress-section {
+  padding: 1.75rem 0 0.5rem;
+  border-top: 1px solid var(--cream-border);
+  margin-top: 1.5rem;
+  text-align: center;
+}
+
+.dress-heading {
+  font-size: 0.95rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--sage-dark);
+  margin-bottom: 0.6rem;
+}
+
+.dress-lead {
+  max-width: 34rem;
+  margin: 0 auto 1.25rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+/* Rubriken har redan en linje under sig; första avsnittet behöver ingen egen. */
+.dress-section:first-child {
+  border-top: 0;
+  margin-top: 0;
+  padding-top: 0.5rem;
+}
+
+/* Flex i stället för grid så att en ofullständig sista rad centreras (3 + 2 klänningar på mobil). */
+.dress-looks {
+  --dress-gap: 0.75rem;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1.25rem var(--dress-gap);
+}
+
+.dress-look {
+  width: calc((100% - 2 * var(--dress-gap)) / 3);
+}
+
+.dress-look img {
   display: block;
   width: 100%;
   height: auto;
-  margin-top: 1rem;
 }
 
-.dress-code-help {
-  margin-top: 1rem;
+.dress-look-title {
+  margin-top: 0.6rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.dress-look-note {
+  font-size: 0.75rem;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+/* De smalaste telefonerna (320 px): långa ord som LÅNGKLÄNNING får annars inte plats. */
+@media (max-width: 359px) {
+  .dress-look-title {
+    font-size: 0.62rem;
+    letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Alla nio färger på en rad: cirklarna krymper på smala skärmar i stället för att radbryta. */
+.dress-swatches {
+  list-style: none;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+}
+
+.dress-swatch {
+  flex: 0 1 2rem;
+  min-width: 0;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.dress-avoid {
+  background: var(--rose-light);
+  border: 1px solid var(--cream-border);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.25rem 1.4rem;
+}
+
+.dress-avoid-body {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  text-align: left;
+  max-width: 34rem;
+  margin: 0 auto;
+}
+
+.dress-stop-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  color: #C98C86;
+}
+
+.dress-avoid ul {
+  padding-left: 1.1rem;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.dress-avoid li + li {
+  margin-top: 0.35rem;
+}
+
+.dress-back {
+  margin-top: 2rem;
+  text-align: center;
+}
+
+.dress-back a {
+  color: var(--sage-dark);
+}
+
+/* Bredare skärmar: innehållet bryter ut ur den smala kolumnen så att alla fem
+   klänningar ryms på en rad, som i den tidigare klädguiden. */
+@media (min-width: 768px) {
+  .dress-code-wide {
+    --dress-width: min(1040px, calc(100vw - 4rem));
+    width: var(--dress-width);
+    margin-left: calc(50% - var(--dress-width) / 2);
+  }
+
+  .dress-looks--women .dress-look {
+    width: calc((100% - 4 * var(--dress-gap)) / 5);
+  }
+
+  .dress-looks--men {
+    max-width: 540px;
+    margin: 0 auto;
+  }
+
+  .dress-looks--accessories {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  .dress-swatches {
+    gap: 0.6rem;
+  }
+
+  .dress-swatch {
+    flex-basis: 3rem;
+  }
 }
 
 .faq-answer a {
