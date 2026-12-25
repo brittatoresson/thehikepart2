@@ -31,7 +31,7 @@ Genomgången omfattar klientflöden, aktiv Firebase-backend, den äldre backendm
 
 **Återstående, prioriterat**
 1. Före publicering: kör [regeltesterna](./tests/firebase-rules.test.mjs). Försöket är blockerat av saknad Java. Verifiera därefter riktiga gäst-/adminflöden och uppdatera befintlig sparad FAQ separat.
-2. Bekräfta toastmasteradressen i [Kontakt](./src/pages/Contact.jsx); den är fortfarande en TODO. Kyrkadress, logga och eventuellt exakt inbjudningstypsnitt kräver också underlag.
+2. ~~Bekräfta toastmasteradressen~~ Klar 2026-12-25. Kyrkadress, logga och eventuellt exakt inbjudningstypsnitt kräver också underlag.
 3. Besluta om serverstyrd inbjudningskontroll. [Registrering](./src/pages/Register.jsx) kontrollerar i dag inbjudningskoden i klienten, inte som en serververifierad inbjudan.
 4. Förbättra profilfel och dialogtillgänglighet: synlig återhämtning vid saknad/oläsbar profil, fokusfälla, Escape och återställning av fokus.
 5. Förbättra pushlivscykeln: utgångna tokens, flera enheter per konto och återupptagning efter delvis misslyckade utskick. Dagens profil lagrar en token per konto.
