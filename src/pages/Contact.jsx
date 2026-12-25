@@ -25,7 +25,7 @@ export default function Contact() {
 
   const guestName = encodeURIComponent(userProfile?.displayName ?? 'Gäst')
   const coupleMailto = `mailto:${COUPLE_EMAIL}?subject=Fr%C3%A5ga%20fr%C3%A5n%20g%C3%A4st`
-  const toastmasterMailto = `mailto:${TOASTMASTER_EMAIL}?subject=Anm%C3%A4lan%20%E2%80%93%20${guestName}`
+  const toastmasterMailto = `mailto:${TOASTMASTER_EMAIL}?subject=${encodeURIComponent('Meddelande till toastmaster – ')}${guestName}`
 
   return (
     <div className="page">
